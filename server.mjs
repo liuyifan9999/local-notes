@@ -6,6 +6,21 @@ import { join, extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
+const publicOrigin = (() => {
+  const raw = process.env.PUBLIC_ORIGIN
+  if (!raw) return null
+  const url = new URL(raw)
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password
+  )
+    throw new Error('PUBLIC_ORIGIN 必须是不带路径、参数或账号的 http(s) 源地址')
+  return url
+})()
 const initial = [
   {
     type: 'paragraph',
@@ -94,9 +109,20 @@ export function createApp(dir = join(root, 'data')) {
     }
     try {
       const host = '127.0.0.1:' + server.address().port
+      const allowedHosts = new Set([host])
+      const allowedOrigins = new Set(['http://' + host])
+      if (publicOrigin) {
+        allowedHosts.add(publicOrigin.host)
+        allowedHosts.add(publicOrigin.hostname)
+        allowedHosts.add(
+          publicOrigin.hostname + ':' + (publicOrigin.port || '443'),
+        )
+        allowedOrigins.add(publicOrigin.origin)
+      }
+      const origin = req.headers.origin
       if (
-        req.headers.host !== host ||
-        (req.headers.origin && req.headers.origin !== 'http://' + host)
+        !allowedHosts.has(req.headers.host) ||
+        (origin && !allowedOrigins.has(origin))
       )
         fail(403, '仅允许本机同源访问')
       const path = req.url.split('?')[0],

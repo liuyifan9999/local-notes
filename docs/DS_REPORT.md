@@ -6,7 +6,7 @@
 - Node / npm：默认 PATH 为 Node v22.22.0 / npm 10.9.4；本轮全部命令显式使用 nvm 的 Node v24.13.1 / npm 11.8.0（先将它的 bin 目录放到 PATH 前面）。服务器和测试进程均在 Node 24 下运行。
 - 浏览器：Google Chrome 159.0.8154.113（headless），由 Playwright-core 1.66.1 驱动；打印使用 Chrome 的打印媒体与内置 PDF 输出。
 - 应用基线：local-notes 0.1.0；`package.json` SHA-256 `8e938891587dd8c5fdc222bb6bf2d7ce74ae6a349abe5694b4c226f957d2aa14`，`package-lock.json` SHA-256 `199c31cbc4ae4029b90221ebccc43b90190f535674c483d9dfbcbd67147fa57f`。依赖未升级。
-- 基线控制：该目录不是 Git 仓库（没有 `.git`），因此没有基线 commit ID；本轮没有初始化 Git。未修改 `src/`、`server.mjs`、`tests/`，本轮只写本报告。
+- 基线控制：首次验证时该目录不是 Git 仓库（没有 `.git`），因此当时没有基线 commit ID，本轮验证没有初始化 Git。本轮验证未修改 `src/`、`server.mjs`、`tests/`，只写本报告；后续已按用户要求初始化 Git 并修改 `server.mjs`，见文末「后续变更」。
 - 测试隔离：使用空的全新临时 NOTES_DIR，不动旧项目，也不使用默认 `data/`。没有读取旧项目的浏览器存储、个人笔记或密钥；旧项目仅只读查看源码。
 
 | 验收项 | 通过、失败或未测 | 证据或复现步骤 |
@@ -111,3 +111,9 @@ type ShowcaseBlock = PartialBlock<
 - 长页跨页段落在 PDFKit 的纯文本抽取里会出现行序交错（视觉顺序正常，不算丢字）；视觉渲染逐页检查无裁字。自动做纯文本比对时需注意此抽取顺序差异。
 - 未测范围：系统级断网（仅以请求拦截模拟）、实体打印机、Chrome/Chromium 以外的浏览器、其它操作系统、真实触摸/移动设备。
 - 测试中生成的临时长页、冲突测试页仅存在于独立测试 NOTES_DIR，不在旧项目、真实数据或默认 `data/`；交付只有本报告。
+
+## 后续变更（Git 协作准备）
+
+- 经用户同意，在独立项目目录初始化 Git。`main` 为 `f55e560`（V0.1 原始基线），`ds/verify-01` 包含本报告（`01ba4e5`）与公网审核访问改动（`085d282`）；上方验收结论对应 `01ba4e5` 时的文件状态。
+- `server.mjs` 新增可选 `PUBLIC_ORIGIN`：未设置时仍只允许本机 Host/Origin；设置后只额外允许该源的 Host 与同源 Origin，其他跨源写入仍返回 403。该改动仅用于用户要求的 ChatGPT 审核访问，已通过 `npm test`（3/3）和对本地/公网 Host/Origin 的黑盒检查；不改数据格式和界面。
+- Git 管理准备没有迁移旧项目数据，也没有改动旧项目。
